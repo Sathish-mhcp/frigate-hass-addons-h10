@@ -4,7 +4,7 @@ breaking_versions:
   - "0.17.0"
 slug: "frigate-fa-h10"
 description: "Hailo-10H AI accelerator support for Frigate NVR — realtime local object detection for IP cameras"
-url: "https://github.com/mikehailodev/frigate-hass-addons-h10"
+url: "https://github.com/Sathish-mhcp/frigate-hass-addons-h10"
 arch:
   - aarch64
 panel_icon: "mdi:cctv"

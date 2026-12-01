@@ -43,4 +43,4 @@ LABEL \
     org.opencontainers.image.title="Hailo-10H for Frigate" \
     org.opencontainers.image.description="Hailo-10H AI accelerator support for Frigate NVR" \
     org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.source="https://github.com/mikehailodev/frigate-hass-addons-h10"
+    org.opencontainers.image.source="https://github.com/Sathish-mhcp/frigate-hass-addons-h10"
