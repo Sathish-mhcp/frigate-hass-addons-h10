@@ -1,25 +1,25 @@
 # Hailo-10H for Frigate
 # Based on official Frigate Docker image (MIT licensed, Copyright Frigate, Inc.)
-# Replaces HailoRT 4.x with 5.2.0 for Hailo-10H support
+# Replaces HailoRT 4.x with 5.5.0 for Hailo-10H support
 ARG BUILD_FROM=ghcr.io/blakeblackshear/frigate:0.17.0
 FROM ${BUILD_FROM}
 
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Copy Hailo-10H packages
-COPY packages/h10-hailort_5.2.0_arm64.deb /tmp/
-COPY packages/hailort-5.2.0-cp311-cp311-linux_aarch64.whl /tmp/
+COPY packages/hailort_5.5.0_arm64.deb /tmp/
+COPY packages/hailort-5.5.0-cp311-cp311-linux_aarch64.whl /tmp/
 
-# Remove existing HailoRT 4.x wheel and install 5.2.0
+# Remove existing HailoRT 4.x wheel and install 5.5.0
 RUN pip3 uninstall -y hailort 2>/dev/null || true \
-    && pip3 install --break-system-packages /tmp/hailort-5.2.0-cp311-cp311-linux_aarch64.whl \
-    && rm /tmp/hailort-5.2.0-cp311-cp311-linux_aarch64.whl
+    && pip3 install --break-system-packages /tmp/hailort-5.5.0-cp311-cp311-linux_aarch64.whl \
+    && rm /tmp/hailort-5.5.0-cp311-cp311-linux_aarch64.whl
 
-# Install HailoRT 5.2.0 native libraries (overwrite 4.x)
-RUN dpkg -i /tmp/h10-hailort_5.2.0_arm64.deb 2>/dev/null; \
+# Install HailoRT 5.5.0 native libraries (overwrite 4.x)
+RUN dpkg -i /tmp/hailort_5.5.0_arm64.deb 2>/dev/null; \
     apt-get -qq install -f -y 2>/dev/null; \
     ldconfig; \
-    rm /tmp/h10-hailort_5.2.0_arm64.deb
+    rm /tmp/hailort_5.5.0_arm64.deb
 
 # Patch the Hailo detector plugin to support Hailo-10H
 COPY hailo10h_patch.py /tmp/

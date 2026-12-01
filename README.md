@@ -4,7 +4,7 @@
 >
 > Hailo-10H AI accelerator support for Frigate NVR, packaged as a
 > Home Assistant add-on. Based on the official [Frigate Docker image](https://github.com/blakeblackshear/frigate)
-> (MIT licensed) with HailoRT 4.x replaced by HailoRT 5.2.0 for Hailo-10H.
+> (MIT licensed) with HailoRT 4.x replaced by HailoRT 5.5.0 for Hailo-10H.
 >
 > Once Hailo-8 and Hailo-10H co-existence is supported upstream, this project
 > will be retired in favor of the official Frigate repository.
@@ -28,7 +28,7 @@ https://github.com/mikehailodev/frigate-hass-addons-h10
 
 | | Official Frigate | This add-on |
 |---|---|---|
-| **HailoRT** | 4.21.0 | 5.2.0 |
+| **HailoRT** | 4.21.0 | 5.5.0 |
 | **Hailo hardware** | Hailo-8, Hailo-8L | Hailo-10H |
 | **Kernel driver** | `hailo_pci` | `hailo1x_pci` |
 | **Device node** | `/dev/hailo0` | `/dev/hailo0` |
@@ -79,7 +79,7 @@ model:
   model_type: yolo-generic
   labelmap_path: /labelmap/coco-80.txt
   path:
-    https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v5.2.0/hailo10h/yolov8m.hef
+    https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v5.5.0/hailo10h/yolov8m.hef
 
 detect:
   enabled: true

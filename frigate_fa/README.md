@@ -5,7 +5,7 @@
 Hailo-10H AI accelerator support for Frigate NVR — realtime local object detection for IP cameras.
 
 This is a community add-on based on the official [Frigate](https://frigate.video) Docker image (MIT licensed).
-It replaces HailoRT 4.x with HailoRT 5.2.0 for Hailo-10H support. Not affiliated with or endorsed by Frigate, Inc.
+It replaces HailoRT 4.x with HailoRT 5.5.0 for Hailo-10H support. Not affiliated with or endorsed by Frigate, Inc.
 
 You must create a config file as `config.yml` in your add-on configuration folder.
 

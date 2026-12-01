@@ -1,5 +1,5 @@
 #!/bin/bash
-# install_hailort_h10.sh — Upstream-ready HailoRT 5.2.0 installer
+# install_hailort_h10.sh — Upstream-ready HailoRT 5.5.0 installer
 # Mirrors docker/main/install_hailort.sh but for Hailo-10H
 #
 # This would live at docker/main/install_hailort_h10.sh in the
@@ -8,7 +8,7 @@
 
 set -euxo pipefail
 
-hailo_version="5.2.0"
+hailo_version="5.5.0"
 
 if [[ "${TARGETARCH}" == "amd64" ]]; then
     arch="x86_64"

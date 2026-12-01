@@ -5,7 +5,7 @@ You must create a config file at `/addon_configs/<slug>/config.yml`
 
 ## Hailo-10H Specific Notes
 
-- Uses HailoRT 5.2.0 (replacing the default 4.21.0 for Hailo-8)
+- Uses HailoRT 5.5.0 (replacing the default 4.23.0 for Hailo-8)
 - Requires HAOS built with `hailo10h-pci` driver
 - Disable **Protection Mode** in the add-on's Info tab
 - Detector type in Frigate config is still `hailo8l` (for compatibility)

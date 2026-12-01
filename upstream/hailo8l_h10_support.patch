@@ -6,7 +6,7 @@ to the existing Hailo detector plugin. Enable shared VDevice group so
 multiple Hailo applications (e.g. Frigate + VLM) can run in parallel
 on the same Hailo-10H device. Since HailoRT 4.x (Hailo-8) and
 HailoRT 5.x (Hailo-10H) cannot coexist, this requires a separate
-Docker image variant with HailoRT 5.2.0.
+Docker image variant with HailoRT 5.5.0.
 
 Changes to hailo8l.py:
 - detect_hailo_arch(): Recognize HAILO10H in hailortcli output
