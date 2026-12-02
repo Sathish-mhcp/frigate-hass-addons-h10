@@ -10,16 +10,26 @@ ENV DEBIAN_FRONTEND=noninteractive
 COPY packages/hailort_5.5.0_arm64.deb /tmp/
 COPY packages/hailort-5.5.0-cp311-cp311-linux_aarch64.whl /tmp/
 
-# Remove existing HailoRT 4.x wheel and install 5.5.0
-RUN pip3 uninstall -y hailort 2>/dev/null || true \
-    && pip3 install --break-system-packages /tmp/hailort-5.5.0-cp311-cp311-linux_aarch64.whl \
+# Remove the HailoRT 4.x files shipped with Frigate. Files in /usr/local
+# would otherwise take priority over the new ones in /usr.
+RUN pip3 uninstall -y hailort 2>/dev/null || true
+RUN rm -f /usr/local/bin/hailortcli /usr/local/lib/libhailort.so*
+
+# Install HailoRT 5.5.0 native libraries (errors stop the build)
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends /tmp/hailort_5.5.0_arm64.deb \
+    && ldconfig \
+    && rm -rf /var/lib/apt/lists/* /tmp/hailort_5.5.0_arm64.deb
+
+# Install the matching Python package
+RUN pip3 install --break-system-packages /tmp/hailort-5.5.0-cp311-cp311-linux_aarch64.whl \
     && rm /tmp/hailort-5.5.0-cp311-cp311-linux_aarch64.whl
 
-# Install HailoRT 5.5.0 native libraries (overwrite 4.x)
-RUN dpkg -i /tmp/hailort_5.5.0_arm64.deb 2>/dev/null; \
-    apt-get -qq install -f -y 2>/dev/null; \
-    ldconfig; \
-    rm /tmp/hailort_5.5.0_arm64.deb
+# Stop the build if the CLI or Python package is wrong
+RUN command -v hailortcli \
+    && hailortcli --version \
+    && hailortcli --version | grep -F '5.5.0' \
+    && python3 -c "import hailo_platform as h; print(h.__version__); assert h.__version__ == '5.5.0'"
 
 # Patch the Hailo detector plugin to support Hailo-10H
 COPY hailo10h_patch.py /tmp/
@@ -43,4 +53,4 @@ LABEL \
     org.opencontainers.image.title="Hailo-10H for Frigate" \
     org.opencontainers.image.description="Hailo-10H AI accelerator support for Frigate NVR" \
     org.opencontainers.image.licenses="MIT" \
-    org.opencontainers.image.source="https://github.com/Sathish-mhcp/frigate-hass-addons-h10"
+    org.opencontainers.image.source="https://github.com/mikehailodev/frigate-hass-addons-h10"

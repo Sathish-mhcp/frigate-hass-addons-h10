@@ -59,7 +59,7 @@ NEW_CONSTANTS = (
     'ModelZoo/Compiled/v2.14.0/hailo8l/yolov6n.hef"\n'
     'H10_DEFAULT_MODEL = "yolov6n.hef"\n'
     'H10_DEFAULT_URL = "https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/'
-    'ModelZoo/Compiled/v2.15.0/hailo10h/yolov6n.hef"'
+    'ModelZoo/Compiled/v5.5.0/hailo10h/yolov6n.hef"'
 )
 src = src.replace(OLD_CONSTANTS, NEW_CONSTANTS, 1)
 
