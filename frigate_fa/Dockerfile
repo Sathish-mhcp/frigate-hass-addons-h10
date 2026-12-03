@@ -35,6 +35,14 @@ RUN command -v hailortcli \
 COPY hailo10h_patch.py /tmp/
 RUN python3 /tmp/hailo10h_patch.py && rm /tmp/hailo10h_patch.py
 
+# ── Hailo VLM + intrusion detection, as an extra s6 service ───────────────
+# Same container as Frigate: shares HailoRT 5.5.0, OpenCV, numpy and the
+# go2rtc restream. Settings live in /config/hailo_vlm.yml.
+COPY vlm/ /opt/hailo_vlm/
+RUN pip3 install --break-system-packages --no-cache-dir -r /opt/hailo_vlm/requirements.txt
+COPY rootfs/ /
+RUN chmod a+x /etc/s6-overlay/s6-rc.d/hailo_vlm/run     && test -d /etc/s6-overlay/s6-rc.d/user/contents.d     && python3 -c "import cv2, numpy, flask, paho.mqtt.client; print('vlm deps ok', cv2.__version__)"
+
 # Labels
 ARG BUILD_ARCH
 ARG BUILD_DATE

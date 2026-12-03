@@ -1,0 +1,89 @@
+# Example /addon_configs/<slug>/config.yml  — edit the values marked  <<< EDIT
+# Tracking-related settings are grouped under "NORFAIR / TRACKING" and
+# "ZONE". Setting names follow the Frigate 0.17 docs; if Frigate rejects one on
+# startup, check docs.frigate.video/configuration for your version.
+
+mqtt:
+  enabled: true
+  host: core-mosquitto          # <<< EDIT (or your broker)
+  user: YOUR_MQTT_USER          # <<< EDIT
+  password: YOUR_MQTT_PASSWORD  # <<< EDIT
+
+detectors:
+  hailo8l:
+    type: hailo8l
+    device: PCIe
+
+model:
+  width: 640
+  height: 640
+  input_tensor: nhwc
+  input_pixel_format: rgb
+  input_dtype: int
+  model_type: yolo-generic
+  labelmap_path: /labelmap/coco-80.txt
+  path: https://hailo-model-zoo.s3.eu-west-2.amazonaws.com/ModelZoo/Compiled/v5.5.0/hailo10h/yolov8m.hef
+
+objects:
+  track:
+    - person
+  filters:
+    person:
+      # ── NORFAIR / TRACKING: which detections feed the tracker ──────────────
+      min_score: 0.5      # single-frame score to start tracking  (lower = more flicker)
+      threshold: 0.7      # median score needed to confirm the object (higher = fewer ghost ids)
+      min_area: 5000      # ignore tiny / far persons (pixels at detect size)  <<< EDIT
+      # max_area: 500000
+
+detect:
+  enabled: true
+  fps: 5                  # <<< EDIT (tracker works per detect frame)
+  # ── NORFAIR / TRACKING: how long ids live ────────────────────────────────
+  min_initialized: 2      # frames before a new object counts as real (fps/2 by default)
+  max_disappeared: 50     # frames a lost object is remembered; default is fps x 5.
+                          # Raise it so a briefly hidden person keeps the SAME id
+  stationary:
+    interval: 50          # re-check still objects every N frames
+    threshold: 50         # frames without movement before "stationary"
+
+snapshots:
+  enabled: true           # REQUIRED: the VLM reads /api/events/<id>/snapshot.jpg
+  timestamp: false
+  bounding_box: false
+  crop: false
+  retain:
+    default: 1
+
+record:
+  enabled: true
+  detections:
+    pre_capture: 5
+    post_capture: 5
+    retain:
+      days: 1
+      mode: active_objects
+
+cameras:
+  front_door:             # <<< EDIT: camera name, also used as frigate_camera in hailo_vlm.yml
+    enabled: true
+    ffmpeg:
+      inputs:
+        - path: rtsp://USER:PASS@CAMERA_IP:554/stream   # <<< EDIT
+          roles:
+            - detect
+            - record
+    detect:
+      width: 1280         # <<< EDIT: your camera's detect size
+      height: 720
+    zones:
+      # ── ZONE: draw it in Frigate UI (Settings -> Masks / Zones) or edit here.
+      # coordinates = x,y pairs normalised 0..1 (0,0 top-left). This one is
+      # the lower half of the image.
+      door_zone:          # <<< EDIT: this name goes into frigate_zones
+        coordinates: 0.1,0.5,0.9,0.5,0.9,1.0,0.1,1.0
+        objects:
+          - person
+        inertia: 5        # frames inside before the zone counts as entered
+        loitering_time: 0 # seconds a person must stay; 0 = trigger on entry
+
+version: 0.17-0

@@ -1,3 +1,12 @@
+### 0.17.0.6
+
+- Hailo VLM intrusion detection now runs **inside this container** as an extra
+  s6 service (no second add-on). Configure it in `/addon_configs/<slug>/hailo_vlm.yml`
+- Uses Frigate's own tracking, zones and HTTP API (`127.0.0.1:5000`): the first
+  time a Frigate event id enters a configured zone, its snapshot is described by
+  the VLM, saved to `/media/hailo_vlm/intrusions` and published to
+  `hailo_vlm/<camera>/intrusion[/description]`
+
 ### 0.17.5-h10.1
 
 - updated Hailo-10H release based on Frigate 0.17.5

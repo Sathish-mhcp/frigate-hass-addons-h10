@@ -1,0 +1,28 @@
+# Notify when the Hailo VLM has described a person who entered the intrusion
+# zone. Everything arrives over MQTT — no REST command, no snapshot URL.
+#
+# Needs: Frigate with mqtt enabled (see frigate_fa/DOCS.md),
+# hailo_vlm.yml with frigate_camera and a Frigate zone.
+alias: Intrusion - describe person (Hailo VLM)
+mode: queued
+triggers:
+  - trigger: mqtt
+    topic: hailo_vlm/+/intrusion/description
+conditions:
+  - condition: template
+    value_template: "{{ trigger.payload_json.description is string }}"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: "Intruder on {{ trigger.payload_json.camera }}"
+      message: >-
+        {{ trigger.payload_json.description }}
+        (package: {{ trigger.payload_json.hints.package_likely }},
+        uniform: {{ trigger.payload_json.hints.uniform_likely }})
+  # Phone notification (Companion app):
+  # - action: notify.mobile_app_YOUR_PHONE
+  #   data:
+  #     title: "Intruder on {{ trigger.payload_json.camera }}"
+  #     message: "{{ trigger.payload_json.description }}"
+  # Fire the alert immediately, before the description is ready:
+  #   trigger on topic hailo_vlm/+/intrusion instead.

@@ -1,0 +1,20 @@
+# Example /addon_configs/<slug>/hailo_vlm.yml  (same folder as Frigate's config.yml)
+# Without this file the VLM service stays idle. Everything but frigate_camera
+# is optional.
+
+frigate_camera: front_door      # <<< EDIT: camera name from config.yml
+frigate_zones: [door_zone]      # <<< EDIT: zone names that count as intrusion (empty = any zone)
+
+poll_interval: 1.0              # seconds between Frigate API polls
+cooldown_seconds: 30            # after an alert ignore further events this long (0 = one per event id only)
+# VLM model (.hef) — downloaded once at startup if the file is missing.
+# Leave model_url empty to supply your own .hef (name containing "vlm"/"qwen")
+# in /media, /share or this folder.
+model_url: " " #https://dev-public.hailo.ai/v5.5.0/blob/Qwen2-VL-2B-Instruct.hef
+model_path: /media/hailo_vlm/models/Qwen2-VL-2B-Instruct.hef   # where it is stored
+
+retention_days: 1               # delete saved crops after N days (0 = keep)
+
+# camera_source: rtsp://127.0.0.1:8554/front_door   # optional own live view; default shows Frigate's frame
+# api_token: change-me                               # protects /api/describe on port 8100
+# door_prompt: "Describe the person in one or two short sentences: clothing, carrying anything, what they are doing."

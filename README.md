@@ -22,7 +22,13 @@ https://github.com/mikehailodev/frigate-hass-addons-h10
 
 ## Add-ons provided by this repository
 
-- **[Hailo-10H for Frigate (Full Access)](frigate_fa/)** — Realtime object detection using Hailo-10H
+- **[Hailo-10H for Frigate (Full Access)](frigate_fa/)** — Realtime object detection using Hailo-10H, **plus** a built-in Hailo VLM service that describes each person Frigate reports in a zone, all in the same container (see [DOCS](frigate_fa/DOCS.md))
+
+## Documentation
+
+- [Architecture and complete process](docs/ARCHITECTURE.md)
+- [Add-on docs incl. VLM intrusion setup](frigate_fa/DOCS.md)
+- Examples: [Frigate config](examples/frigate_config.yml), [hailo_vlm.yml](examples/hailo_vlm.yml), [Home Assistant automation](examples/intrusion_mqtt.yaml)
 
 ## What's different from the official Frigate add-on?
 
