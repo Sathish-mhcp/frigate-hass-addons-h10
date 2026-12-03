@@ -3,7 +3,7 @@
 Hailo-10H add-on for Frigate with a built-in Vision-Language Model (VLM)
 that describes every person who enters a Frigate zone.
 
-One add-on, one container, built on **Frigate 0.18.3** (Debian 12, Python 3.11).
+One add-on, one container, built on **Frigate 0.17.0** (Debian 12, Python 3.11).
 Frigate and the VLM service run side by side under the s6 init system and share
 the Hailo-10H through HailoRT 5.5.0. Frigate itself is patched at build time:
 full-frame detection (no motion boxes or regions) and ByteTrack instead of

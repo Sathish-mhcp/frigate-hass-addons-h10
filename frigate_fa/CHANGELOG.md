@@ -1,10 +1,10 @@
-### 0.18.3.1
+### 0.17.0.7
 
-- Based on **Frigate 0.18.3** (was 0.17.0). **Back up `config.yml` and `frigate.db` before updating**:
-  the database migration cannot be undone and Frigate migrates zones/masks in your config automatically
-  (see the [0.18.0 release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.0))
-- Full-frame / ByteTrack patch updated for the new `frigate/video/detect.py` layout
-  (still works with 0.17)
+- Back on **Frigate 0.17.0** (the 0.18.3 upgrade was reverted). The full-frame /
+  ByteTrack patch still contains support for the 0.18 source layout but is built
+  against 0.17.0 only.
+- If you already ran 0.18.x: its database migration cannot be undone, so restore
+  the `config.yml` and `frigate.db` you backed up before updating
 
 ### 0.17.0.6 (previous)
 

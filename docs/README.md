@@ -10,7 +10,7 @@
 
 ## At a glance
 
-- One Home Assistant add-on, one container: **Frigate 0.18.3** + HailoRT 5.5.0 for Hailo-10H + a built-in VLM service.
+- One Home Assistant add-on, one container: **Frigate 0.17.0** + HailoRT 5.5.0 for Hailo-10H + a built-in VLM service.
 - Frigate detects on the whole frame (no motion boxes / regions) and tracks with ByteTrack.
 - The VLM service polls Frigate's HTTP API (`127.0.0.1:5000`), and for each Frigate event id that enters a zone (once) it fetches the snapshot, describes it with the Hailo VLM and publishes the result to MQTT.
 - Everything is enabled by default; `/config/hailo_vlm.yml` is optional.

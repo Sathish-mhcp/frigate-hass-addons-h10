@@ -1,7 +1,7 @@
 # Hailo-10H for Frigate
 # Based on official Frigate Docker image (MIT licensed, Copyright Frigate, Inc.)
 # Replaces HailoRT 4.x with 5.5.0 for Hailo-10H support
-ARG BUILD_FROM=ghcr.io/blakeblackshear/frigate:0.18.3
+ARG BUILD_FROM=ghcr.io/blakeblackshear/frigate:0.17.0
 FROM ${BUILD_FROM}
 
 ENV DEBIAN_FRONTEND=noninteractive

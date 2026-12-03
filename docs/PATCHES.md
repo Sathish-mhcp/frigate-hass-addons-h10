@@ -67,7 +67,7 @@ All of Frigate's own logic around the tracker (event ids, stationary handling, z
 
 | Component | Version |
 |-----------|---------|
-| Frigate base image | 0.18.3 (0.17.0 and later 0.17.x also pass the patch markers) |
+| Frigate base image | 0.17.0 (the patch script also supports the 0.18.3 source layout, tested on a source copy only) |
 | HailoRT | 5.5.0 (`hailort_5.5.0_arm64.deb`, `hailort-5.5.0-cp311-cp311-linux_aarch64.whl`) |
 | Detector model | YOLOv8m `.hef` for Hailo-10H (Hailo Model Zoo v5.5.0) |
 | VLM model | `Qwen2-VL-2B-Instruct.hef` (Hailo v5.5.0) |

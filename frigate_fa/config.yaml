@@ -1,7 +1,7 @@
 name: "Hailo-10H for Frigate 5.5.0 (Full Access)"
-version: "0.18.3.2"
+version: "0.17.0.7"
 breaking_versions:
-  - "0.18.0"
+  - "0.17.0"
 slug: "frigate-fa-h10"
 description: "Hailo-10H AI accelerator support for Frigate NVR — realtime local object detection for IP cameras"
 url: "https://github.com/Sathish-mhcp/frigate-hass-addons-h10"

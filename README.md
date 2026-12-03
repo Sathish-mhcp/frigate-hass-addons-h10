@@ -120,5 +120,5 @@ logger:
     frigate.motion: debug
     frigate.detectors.plugins.hailo8l: debug
 
-version: 0.18-0
+version: 0.17-0
 ```
