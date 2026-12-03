@@ -83,9 +83,11 @@ sequenceDiagram
     Fr-->>V: person image (fallback: latest.jpg)
     V->>V: save crop + JSON to /media/hailo_vlm/intrusions
     V->>Q: hailo_vlm/<cam>/intrusion
-    V->>H: VLM inference (one at a time)
+    Note over V: stage 2: description queue, one image at a time, nothing skipped
+    V->>H: VLM inference (about 5 s per image)
     H-->>V: description text
-    V->>V: save description, derive hints (package / uniform)
+    V->>V: save JSON, caption image (_described.jpg), hints
+    V->>Fr: POST /api/events/{id}/description
     V->>Q: hailo_vlm/<cam>/intrusion/description
     Q->>HA: automation trigger
     HA->>HA: notification
@@ -100,7 +102,7 @@ sequenceDiagram
      event.zones intersects frigate_zones?  -- no --> skip     (empty list = any zone)
      event id already handled?              -- yes -> skip     (ONCE per Frigate id)
      mark id handled
-     within cooldown_seconds of last alert? -- yes -> suppress (Frigate split one visit)
+     cooldown_seconds > 0 and within it?    -- yes -> suppress (default 0: never)
      otherwise                              --------> ALERT
 ```
 
@@ -110,7 +112,7 @@ sequenceDiagram
 |-------|-----------|
 | Frigate (ByteTrack) | one event id per tracked person. If tracking is lost, a new id is created |
 | `hailo_vlm` | each event id is handled once, also across restarts (ids re-read from saved JSON files) |
-| `cooldown_seconds` | merges several ids created for one visit into one alert |
+| `cooldown_seconds` | optional (default 0 = off); merges several ids created for one visit into one alert |
 
 Tune the first layer in Frigate (`detect.max_disappeared`, `detect.min_initialized`,
 person `threshold` / `min_area`, zone `inertia`). See
@@ -219,7 +221,7 @@ flowchart TB
 | Frigate API unreachable | poller retries every interval, UI shows "Frigate API unreachable" |
 | Event snapshot not ready | 4 retries, then latest frame (`image_source: latest_frame`) |
 | No VLM model / device | demo mode, simulated description, alerts still published |
-| VLM busy | description waits up to 120 s, otherwise skipped (alert already published) |
+| VLM busy / many events | images are saved at once; descriptions queue and run one by one (about 5 s each); a failed one is retried once and again after a restart |
 | MQTT down | alerts still saved and shown in UI, publish skipped, auto-reconnect |
 | Add-on restart | handled event ids restored from saved JSON, no duplicate alerts |
 

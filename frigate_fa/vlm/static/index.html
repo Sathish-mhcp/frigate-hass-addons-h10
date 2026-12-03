@@ -434,7 +434,8 @@
         document.getElementById("chipZones").textContent =
           "Zones: " + ((data.frigate_zones || []).join(", ") || "any");
         document.getElementById("chipCount").textContent =
-          "Intrusions: " + (data.intrusion_count || 0);
+          "Intrusions: " + (data.intrusion_count || 0) +
+          (data.describe_pending ? " (" + data.describe_pending + " waiting for description)" : "");
         document.getElementById("chipCam").textContent =
           data.frigate_camera ? "Camera: " + data.frigate_camera : "Intrusion detection off";
         if (data.hailo_device && data.camera_ok) {

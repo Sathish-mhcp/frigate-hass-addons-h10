@@ -27,8 +27,19 @@ Frigate tracks persons, assigns one event id each, decides which zones were ente
 ```
 
 Each Frigate event id is handled **exactly once**, even if the person leaves and
-re-enters the zone (ids survive restarts). `cooldown_seconds` merges events
-Frigate splits from one visit.
+re-enters the zone (ids survive restarts). By default **every** such event is
+described. The VLM needs about 5 s per image, so images wait in a queue and are
+described one after another; none is skipped, and saving the image is never
+delayed by the VLM. After a restart, saved images without a description are
+described too. Use `cooldown_seconds` if Frigate splits one visit into many
+events and you want fewer photos.
+
+Where the VLM text ends up:
+
+- `<name>.json` next to each saved image, and the list on the web UI (port 8099)
+- `<name>_described.jpg`: the image with the VLM text written below it
+- the **event description in Frigate** (event details in Frigate's UI)
+- MQTT `hailo_vlm/<camera>/intrusion/description`
 
 ### Frigate config (`config.yml`) — the only thing you must have
 
@@ -103,7 +114,9 @@ cooldown_seconds: 30
 | `frigate_zones` | *(empty = any)* | Only these zone names |
 | `frigate_url` | `http://127.0.0.1:5000` | Frigate API |
 | `poll_interval` | `1.0` | Seconds between event polls |
-| `cooldown_seconds` | `30` | After an alert, further events within this time are ignored (`0` = one alert per event id only) |
+| `cooldown_seconds` | `0` | `0` = every Frigate event id is described. Set e.g. `30` to ignore further events right after an alert (fewer photos when Frigate splits one visit) |
+| `describe_gap_seconds` | `1.0` | Pause between two VLM descriptions, leaves the Hailo to Frigate's detector |
+| `write_to_frigate` | `true` | Also store the VLM text as the event description in Frigate (visible in its UI) |
 | `camera_source` | `none` | Optional own live source (go2rtc restream URL, USB). `none` = Frigate's latest frame with its boxes and zones |
 | `mqtt_host`, `mqtt_port`, `mqtt_user`, `mqtt_password` | *(empty)* | Where results are published; empty = Mosquitto add-on automatically |
 | `model_url` | Qwen2-VL-2B (Hailo v5.5.0) | VLM `.hef` downloaded if missing; `""` = use your own file |

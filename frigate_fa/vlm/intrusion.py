@@ -57,6 +57,20 @@ class FrigateClient:
         except (urllib.error.URLError, OSError):
             return None
 
+    def set_description(self, event_id: str, text: str) -> bool:
+        """Store the VLM text as the event description in Frigate
+        (POST /api/events/<id>/description) - shown in Frigate's UI."""
+        url = f"{self.base}/api/events/{urllib.parse.quote(event_id)}/description"
+        req = urllib.request.Request(
+            url, data=json.dumps({"description": text}).encode(),
+            headers={"Content-Type": "application/json",
+                     "User-Agent": "hailo-vlm"}, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return 200 <= resp.status < 300
+        except (urllib.error.URLError, OSError):
+            return False
+
     def cameras(self) -> List[str]:
         """Camera names from Frigate's running config."""
         try:

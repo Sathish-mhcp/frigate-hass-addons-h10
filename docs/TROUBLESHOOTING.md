@@ -26,7 +26,9 @@ The VLM service logs under `hailo_vlm`, Frigate under `frigate.*`.
 | `Model download failed` | no internet, wrong URL | check `model_url`, or copy the file manually |
 | No intrusion is raised | zone name wrong, snapshots disabled, person never entered the zone | `snapshots: enabled: true`; check `frigate_zones` names match `cameras.<cam>.zones`; open the Frigate UI event: its zones must list your zone; lower zone `inertia` |
 | Intrusion comes 1-3 s late | Frigate writes zone changes to its DB before they show in `/api/events` | expected; lower `poll_interval` does not help |
-| Many photos within seconds | Frigate split one visit into several event ids | keep `cooldown_seconds` (default 30), raise `detect.max_disappeared`, `objects.filters.person.threshold`, zone `inertia` |
+| Some images have no description | `cooldown_seconds` > 0 suppressed the event (log: `suppressed (cooldown ...)`), or the VLM is still working through the queue | set `cooldown_seconds: 0` (default); the UI chip shows how many are waiting; each description takes about 5 s |
+| Many photos within seconds | Frigate split one visit into several event ids | set `cooldown_seconds: 30`, raise `detect.max_disappeared`, `objects.filters.person.threshold`, zone `inertia` |
+| Detection fps drops while the VLM runs | VLM and detector share the Hailo-10H | raise `describe_gap_seconds`; check detect fps in Frigate's System page |
 | Every restart sends old alerts | saved JSON files were removed | handled ids come from `/media/hailo_vlm/intrusions/*.json`; do not delete them manually |
 | `description failed` / `Timeout` | VLM busy or model stuck | restart the add-on; descriptions are one at a time |
 | Alerts but no phone notification | MQTT not connected or automation not matching | check `MQTT connected` in the log and the topic `hailo_vlm/<camera>/intrusion/description` with an MQTT client |

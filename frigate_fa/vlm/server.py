@@ -79,7 +79,10 @@ FRIGATE_CAMERA = os.environ.get("FRIGATE_CAMERA", "").strip()
 FRIGATE_ZONES = [z.strip() for z in
                  os.environ.get("FRIGATE_ZONES", "").split(",") if z.strip()]
 POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL", "1.0") or 1.0)
-COOLDOWN_SECONDS = float(os.environ.get("COOLDOWN_SECONDS", "30") or 0)
+COOLDOWN_SECONDS = float(os.environ.get("COOLDOWN_SECONDS", "0") or 0)
+DESCRIBE_GAP_SECONDS = float(os.environ.get("DESCRIBE_GAP_SECONDS", "1") or 0)
+WRITE_TO_FRIGATE = os.environ.get("WRITE_TO_FRIGATE", "True").lower() in (
+    "1", "true", "yes", "on")
 MQTT_HOST = os.environ.get("MQTT_HOST", "")
 MQTT_PORT = int(os.environ.get("MQTT_PORT", "1883") or 1883)
 MQTT_USER = os.environ.get("MQTT_USER", "")
@@ -113,7 +116,8 @@ frigate = None            # intrusion.FrigateClient
 poller = None             # intrusion.IntrusionPoller
 store = None              # intrusion.IntrusionStore
 bridge = None             # mqtt_bridge.MqttBridge
-intrusion_queue = None    # queue.Queue of pending alerts
+intrusion_queue = None    # queue.Queue: events waiting for snapshot/save
+describe_queue = None     # queue.Queue: saved images waiting for the VLM
 _latest_cache = {"ts": 0.0, "img": None}
 
 
@@ -422,6 +426,7 @@ def api_status():
         "frigate_zones": FRIGATE_ZONES,
         "frigate_ok": bool(poller and poller.frigate_ok),
         "intrusion_count": poller.alert_count if poller else 0,
+        "describe_pending": describe_queue.qsize() if describe_queue else 0,
     })
 
 
@@ -552,13 +557,16 @@ def _run_api_server():
 
 
 # ── Intrusion pipeline ──────────────────────────────────────────────────────
+# Two stages so a slow VLM never delays saving images:
+#   stage 1  _intrusion_worker : fetch snapshot, save, publish ".../intrusion"
+#   stage 2  _describe_worker  : VLM description of EVERY saved image, one at
+#                                a time, in order; no image is skipped
 def _on_intrusion(info: dict):
     """Called from the poller thread — keep it cheap, hand off to worker."""
     intrusion_queue.put(info)
 
 
 def _intrusion_worker():
-    """Fetch the event snapshot once per Frigate event id, then describe it."""
     while True:
         info = intrusion_queue.get()
         try:
@@ -568,6 +576,7 @@ def _intrusion_worker():
 
 
 def _handle_intrusion(info: dict):
+    """Stage 1: get the image, save it, announce it, queue the description."""
     eid = info["event_id"]
     # Preferred: the exact person's cropped snapshot from Frigate's API. The
     # snapshot of a brand-new event can take a moment to exist, so retry.
@@ -605,33 +614,100 @@ def _handle_intrusion(info: dict):
         "description": None,
     }
     store.add(item)
-    topic = f"{TOPIC_ROOT}/{info['camera']}/intrusion"
     if bridge:
-        bridge.publish(topic, item)
+        bridge.publish(f"{TOPIC_ROOT}/{info['camera']}/intrusion", item)
+    describe_queue.put(item)
+    logger.info(f"intrusion {eid}: saved {name}, {describe_queue.qsize()} "
+                f"waiting for a description")
 
-    if backend is None:
+
+def _caption_image(image, text: str):
+    """Image with the VLM text written in a bar below it."""
+    h, w = image.shape[:2]
+    if w < 480:                                   # make the text readable
+        scale = 480 / w
+        image = cv2.resize(image, (480, int(h * scale)))
+        h, w = image.shape[:2]
+    font, fs, th = cv2.FONT_HERSHEY_SIMPLEX, 0.5, 1
+    lines, line = [], ""
+    for word in text.split():
+        trial = (line + " " + word).strip()
+        if cv2.getTextSize(trial, font, fs, th)[0][0] > w - 16 and line:
+            lines.append(line)
+            line = word
+        else:
+            line = trial
+    lines.append(line)
+    bar = np.full((len(lines) * 22 + 14, w, 3), 30, np.uint8)
+    for k, ln in enumerate(lines):
+        cv2.putText(bar, ln, (8, 22 + k * 22), font, fs, (255, 255, 255), th,
+                    cv2.LINE_AA)
+    return np.vstack([image, bar])
+
+
+def _describe_worker():
+    """Stage 2: describe every queued image, one VLM inference at a time."""
+    while True:
+        item = describe_queue.get()
+        try:
+            _describe_item(item)
+        except Exception as e:
+            logger.error(f"description failed: {e}", exc_info=True)
+        # a short pause between images leaves the Hailo to Frigate's detector
+        time.sleep(max(0.0, DESCRIBE_GAP_SECONDS))
+
+
+def _describe_item(item: dict):
+    path = item.get("image_path") or store.path_for(item["image"])
+    image = cv2.imread(path)
+    if image is None or backend is None:
+        logger.warning(f"cannot describe {item.get('image')}: no image/backend")
         return
-    # Wait our turn (one VLM inference at a time); description is best-effort.
-    if not infer_gate.acquire(timeout=120):
-        logger.warning("VLM busy — skipping description")
-        return
-    try:
-        result = backend.infer(image, INTRUSION_PROMPT, timeout=90)
-    finally:
-        infer_gate.release()
-    answer = result.get("answer", "")
-    if answer.startswith(("Error:", "VLM error:", "Timeout")):
-        logger.warning(f"description failed: {answer}")
-        item["description_error"] = answer
-    else:
-        item["description"] = answer
-        item["hints"] = _hints(answer)
-        item["demo"] = backend.is_demo
+    topic = f"{TOPIC_ROOT}/{item['camera']}/intrusion"
+
+    answer, result = "", {}
+    for attempt in (1, 2):                      # one retry on a VLM error
+        with infer_gate:                        # waits for any running inference
+            result = backend.infer(image, INTRUSION_PROMPT, timeout=180)
+        answer = result.get("answer", "")
+        if not answer.startswith(("Error:", "VLM error:", "Timeout")):
+            break
+        logger.warning(f"description attempt {attempt} failed: {answer}")
+        time.sleep(5)
     item["inference_time"] = result.get("time")
+    if answer.startswith(("Error:", "VLM error:", "Timeout")):
+        item["description_error"] = answer
+        store.save(item)
+        return
+    item.pop("description_error", None)
+    item["description"] = answer
+    item["hints"] = _hints(answer)
+    item["demo"] = backend.is_demo
+
+    # 1) caption copy of the image: <name>_described.jpg
+    described = item["image"].rsplit(".", 1)[0] + "_described.jpg"
+    cv2.imwrite(store.path_for(described), _caption_image(image, answer),
+                [cv2.IMWRITE_JPEG_QUALITY, 90])
+    item["image_described"] = described
+    # 2) description stored on the Frigate event (visible in Frigate's UI)
+    if WRITE_TO_FRIGATE and frigate and item.get("event_id"):
+        item["frigate_description_saved"] = frigate.set_description(
+            item["event_id"], answer)
     store.save(item)
     if bridge:
         bridge.publish(topic + "/description", item)
-    logger.info(f"intrusion {eid}: {answer[:100]}")
+    logger.info(f"intrusion {item['event_id']}: {answer[:100]} "
+                f"({describe_queue.qsize()} still waiting)")
+
+
+def _requeue_undescribed():
+    """After a restart, describe saved images that never got a description."""
+    todo = [i for i in store.items if not i.get("description")
+            and os.path.exists(i.get("image_path", ""))]
+    for item in todo:
+        describe_queue.put(item)
+    if todo:
+        logger.info(f"{len(todo)} saved image(s) without description queued")
 
 
 # ── Main ─────────────────────────────────────────────────────────────────────
@@ -740,6 +816,7 @@ if __name__ == "__main__":
     if True:       # always on; limit with frigate_camera / frigate_zones
         import queue
         intrusion_queue = queue.Queue()
+        describe_queue = queue.Queue()
         frigate = FrigateClient(FRIGATE_URL)
         store = IntrusionStore(SAVE_DIR, RETENTION_DAYS)
         bridge = MqttBridge(MQTT_HOST, MQTT_PORT, MQTT_USER, MQTT_PASSWORD)
@@ -750,6 +827,8 @@ if __name__ == "__main__":
                                  cooldown=COOLDOWN_SECONDS)
         threading.Thread(target=poller.run, daemon=True).start()
         threading.Thread(target=_intrusion_worker, daemon=True).start()
+        threading.Thread(target=_describe_worker, daemon=True).start()
+        _requeue_undescribed()
         logger.info(f"Intrusion detection: camera '{FRIGATE_CAMERA or 'all'}', zones "
                     f"{FRIGATE_ZONES or 'any'}, Frigate {FRIGATE_URL}, "
                     f"crops -> {SAVE_DIR}")

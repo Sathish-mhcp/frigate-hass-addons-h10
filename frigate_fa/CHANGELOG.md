@@ -1,3 +1,12 @@
+### 0.17.0.8
+
+- Every Frigate event in a zone is now described (`cooldown_seconds` default `0`); descriptions
+  are queued and processed one by one, images are saved immediately, undescribed images are
+  described again after a restart
+- The VLM text is written into `<name>_described.jpg` (caption below the image) and into the
+  Frigate event description (`write_to_frigate`)
+- `describe_gap_seconds` pause between descriptions
+
 ### 0.17.0.7
 
 - Back on **Frigate 0.17.0** (the 0.18.3 upgrade was reverted). The full-frame /
