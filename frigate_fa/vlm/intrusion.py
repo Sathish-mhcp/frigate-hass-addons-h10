@@ -57,6 +57,15 @@ class FrigateClient:
         except (urllib.error.URLError, OSError):
             return None
 
+    def event(self, event_id: str) -> Optional[dict]:
+        """One event from the database (None if unknown/unreachable)."""
+        try:
+            data = json.loads(self._open(
+                f"/api/events/{urllib.parse.quote(event_id)}"))
+            return data if isinstance(data, dict) else None
+        except (urllib.error.URLError, OSError, ValueError):
+            return None
+
     def set_description(self, event_id: str, text: str) -> bool:
         """Store the VLM text as the event description in Frigate
         (POST /api/events/<id>/description) - shown in Frigate's UI."""

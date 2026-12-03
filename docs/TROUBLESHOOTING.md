@@ -27,6 +27,7 @@ The VLM service logs under `hailo_vlm`, Frigate under `frigate.*`.
 | No intrusion is raised | zone name wrong, snapshots disabled, person never entered the zone | `snapshots: enabled: true`; check `frigate_zones` names match `cameras.<cam>.zones`; open the Frigate UI event: its zones must list your zone; lower zone `inertia` |
 | Intrusion comes 1-3 s late | Frigate writes zone changes to its DB before they show in `/api/events` | expected; lower `poll_interval` does not help |
 | Some images have no description | `cooldown_seconds` > 0 suppressed the event (log: `suppressed (cooldown ...)`), or the VLM is still working through the queue | set `cooldown_seconds: 0` (default); the UI chip shows how many are waiting; each description takes about 5 s |
+| Frigate shows `Description: None` | the event is still running (Frigate overwrites a running event), or `write_to_frigate: false` | wait until the person has left; the log shows `event ...: description is in Frigate`; `.json` and `_described.jpg` have the text immediately |
 | Many photos within seconds | Frigate split one visit into several event ids | set `cooldown_seconds: 30`, raise `detect.max_disappeared`, `objects.filters.person.threshold`, zone `inertia` |
 | Detection fps drops while the VLM runs | VLM and detector share the Hailo-10H | raise `describe_gap_seconds`; check detect fps in Frigate's System page |
 | Every restart sends old alerts | saved JSON files were removed | handled ids come from `/media/hailo_vlm/intrusions/*.json`; do not delete them manually |

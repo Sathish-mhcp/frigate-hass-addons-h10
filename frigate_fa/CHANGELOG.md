@@ -1,3 +1,9 @@
+### 0.17.0.9
+
+- Fix: the description was not visible in Frigate's Tracked Object Details. Frigate rewrites a
+  running event's database row on every update and erased it. The text is now written after the
+  event has ended and checked again (retried until it is there)
+
 ### 0.17.0.8
 
 - Every Frigate event in a zone is now described (`cooldown_seconds` default `0`); descriptions

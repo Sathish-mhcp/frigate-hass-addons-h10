@@ -689,10 +689,12 @@ def _describe_item(item: dict):
     cv2.imwrite(store.path_for(described), _caption_image(image, answer),
                 [cv2.IMWRITE_JPEG_QUALITY, 90])
     item["image_described"] = described
-    # 2) description stored on the Frigate event (visible in Frigate's UI)
+    # 2) description on the Frigate event (visible in Frigate's UI). Frigate
+    #    rewrites a running event's database row on every update, which would
+    #    erase it, so the writer thread waits until the event has ended.
     if WRITE_TO_FRIGATE and frigate and item.get("event_id"):
-        item["frigate_description_saved"] = frigate.set_description(
-            item["event_id"], answer)
+        item["frigate_description_saved"] = False
+        _queue_frigate_description(item)
     store.save(item)
     if bridge:
         bridge.publish(topic + "/description", item)
@@ -700,8 +702,62 @@ def _describe_item(item: dict):
                 f"({describe_queue.qsize()} still waiting)")
 
 
+_frigate_pending = {}          # event_id -> {"item", "since", "posted"}
+_frigate_pending_lock = threading.Lock()
+
+
+def _queue_frigate_description(item: dict):
+    with _frigate_pending_lock:
+        _frigate_pending[item["event_id"]] = {
+            "item": item, "since": time.time(), "posted": 0.0}
+
+
+def _frigate_writer():
+    """Write the VLM text into the Frigate event once the event has ended and
+    check that it is still there afterwards (Frigate may overwrite the row)."""
+    while True:
+        time.sleep(5)
+        with _frigate_pending_lock:
+            jobs = list(_frigate_pending.items())
+        for eid, job in jobs:
+            item = job["item"]
+            text = item.get("description") or ""
+            try:
+                ev = frigate.event(eid)
+                if ev is None:                          # unknown event / error
+                    if time.time() - job["since"] > 3600:
+                        raise TimeoutError("event not found")
+                    continue
+                stored = ((ev.get("data") or {}).get("description") or "")
+                if stored == text:                      # verified
+                    item["frigate_description_saved"] = True
+                    store.save(item)
+                    with _frigate_pending_lock:
+                        _frigate_pending.pop(eid, None)
+                    logger.info(f"event {eid}: description is in Frigate")
+                    continue
+                if ev.get("end_time") is None:          # still running: wait
+                    if time.time() - job["since"] > 4 * 3600:
+                        raise TimeoutError("event never ended")
+                    continue
+                if time.time() - job["posted"] > 8:     # ended: (re)write it
+                    frigate.set_description(eid, text)
+                    job["posted"] = time.time()
+            except TimeoutError as e:
+                logger.warning(f"event {eid}: description not saved in "
+                               f"Frigate ({e})")
+                with _frigate_pending_lock:
+                    _frigate_pending.pop(eid, None)
+            except Exception as e:
+                logger.warning(f"event {eid}: Frigate description error: {e}")
+
+
 def _requeue_undescribed():
     """After a restart, describe saved images that never got a description."""
+    if WRITE_TO_FRIGATE:                 # descriptions not yet confirmed in Frigate
+        for i in store.items:
+            if i.get("description") and i.get("event_id") and                     not i.get("frigate_description_saved"):
+                _queue_frigate_description(i)
     todo = [i for i in store.items if not i.get("description")
             and os.path.exists(i.get("image_path", ""))]
     for item in todo:
@@ -828,6 +884,7 @@ if __name__ == "__main__":
         threading.Thread(target=poller.run, daemon=True).start()
         threading.Thread(target=_intrusion_worker, daemon=True).start()
         threading.Thread(target=_describe_worker, daemon=True).start()
+        threading.Thread(target=_frigate_writer, daemon=True).start()
         _requeue_undescribed()
         logger.info(f"Intrusion detection: camera '{FRIGATE_CAMERA or 'all'}', zones "
                     f"{FRIGATE_ZONES or 'any'}, Frigate {FRIGATE_URL}, "

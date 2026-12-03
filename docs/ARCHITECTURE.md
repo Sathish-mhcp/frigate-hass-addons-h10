@@ -87,7 +87,8 @@ sequenceDiagram
     V->>H: VLM inference (about 5 s per image)
     H-->>V: description text
     V->>V: save JSON, caption image (_described.jpg), hints
-    V->>Fr: POST /api/events/{id}/description
+    Note over V,Fr: after the event has ended (Frigate overwrites running events)
+    V->>Fr: POST /api/events/{id}/description, then GET to verify
     V->>Q: hailo_vlm/<cam>/intrusion/description
     Q->>HA: automation trigger
     HA->>HA: notification

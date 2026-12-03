@@ -38,7 +38,10 @@ Where the VLM text ends up:
 
 - `<name>.json` next to each saved image, and the list on the web UI (port 8099)
 - `<name>_described.jpg`: the image with the VLM text written below it
-- the **event description in Frigate** (event details in Frigate's UI)
+- the **event description in Frigate** (Tracked Object Details -> Description). Frigate
+  rewrites a running event's database row on every update, which would erase the text,
+  so it is written after the person has left (event ended) and then checked again;
+  during a long visit it appears when the event ends
 - MQTT `hailo_vlm/<camera>/intrusion/description`
 
 ### Frigate config (`config.yml`) — the only thing you must have
@@ -116,7 +119,7 @@ cooldown_seconds: 30
 | `poll_interval` | `1.0` | Seconds between event polls |
 | `cooldown_seconds` | `0` | `0` = every Frigate event id is described. Set e.g. `30` to ignore further events right after an alert (fewer photos when Frigate splits one visit) |
 | `describe_gap_seconds` | `1.0` | Pause between two VLM descriptions, leaves the Hailo to Frigate's detector |
-| `write_to_frigate` | `true` | Also store the VLM text as the event description in Frigate (visible in its UI) |
+| `write_to_frigate` | `true` | Also store the VLM text as the event description in Frigate once the event has ended (visible in its UI) |
 | `camera_source` | `none` | Optional own live source (go2rtc restream URL, USB). `none` = Frigate's latest frame with its boxes and zones |
 | `mqtt_host`, `mqtt_port`, `mqtt_user`, `mqtt_password` | *(empty)* | Where results are published; empty = Mosquitto add-on automatically |
 | `model_url` | Qwen2-VL-2B (Hailo v5.5.0) | VLM `.hef` downloaded if missing; `""` = use your own file |
