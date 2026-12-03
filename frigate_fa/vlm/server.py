@@ -256,14 +256,31 @@ def generate_placeholder():
     return img
 
 
+_cam_cache = {"ts": 0.0, "name": ""}
+
+
+def _display_camera() -> str:
+    """Camera shown in the UI: configured one, else the camera of the last
+    intrusion, else the first camera in Frigate's config."""
+    if FRIGATE_CAMERA:
+        return FRIGATE_CAMERA
+    if store and store.items and store.items[-1].get("camera"):
+        return store.items[-1]["camera"]
+    if not _cam_cache["name"] or time.time() - _cam_cache["ts"] > 60:
+        names = frigate.cameras() if frigate else []
+        _cam_cache.update(ts=time.time(), name=names[0] if names else "")
+    return _cam_cache["name"]
+
+
 def _frigate_frame(draw: bool):
     """Latest Frigate detect frame (optionally with Frigate's boxes+zones).
     Cached for 0.5 s so the 10 fps UI poll does not hammer Frigate."""
-    if frigate is None or not FRIGATE_CAMERA:
+    cam = _display_camera()
+    if frigate is None or not cam:
         return None
     if draw and time.time() - _latest_cache["ts"] < 0.5:
         return _latest_cache["img"]
-    jpg = frigate.latest(FRIGATE_CAMERA, draw=draw)
+    jpg = frigate.latest(cam, draw=draw)
     img = _decode_image(jpg) if jpg else None
     if draw:
         _latest_cache.update(ts=time.time(), img=img)
@@ -401,7 +418,7 @@ def api_status():
         "camera_source": CAMERA_SOURCE,
         "frozen": is_frozen,
         "mqtt_connected": bool(bridge and bridge.connected),
-        "frigate_camera": FRIGATE_CAMERA,
+        "frigate_camera": FRIGATE_CAMERA or "all cameras",
         "frigate_zones": FRIGATE_ZONES,
         "frigate_ok": bool(poller and poller.frigate_ok),
         "intrusion_count": poller.alert_count if poller else 0,
@@ -720,7 +737,7 @@ if __name__ == "__main__":
                        f"{API_PORT} is OPEN to your whole network. "
                        "Set api_token in the add-on options.")
     # Intrusion detection: Frigate HTTP API (events + zones) -> VLM -> MQTT
-    if FRIGATE_CAMERA:
+    if True:       # always on; limit with frigate_camera / frigate_zones
         import queue
         intrusion_queue = queue.Queue()
         frigate = FrigateClient(FRIGATE_URL)
@@ -733,11 +750,9 @@ if __name__ == "__main__":
                                  cooldown=COOLDOWN_SECONDS)
         threading.Thread(target=poller.run, daemon=True).start()
         threading.Thread(target=_intrusion_worker, daemon=True).start()
-        logger.info(f"Intrusion detection: camera '{FRIGATE_CAMERA}', zones "
+        logger.info(f"Intrusion detection: camera '{FRIGATE_CAMERA or 'all'}', zones "
                     f"{FRIGATE_ZONES or 'any'}, Frigate {FRIGATE_URL}, "
                     f"crops -> {SAVE_DIR}")
-    else:
-        logger.info("frigate_camera not set — intrusion detection disabled")
 
     threading.Thread(target=_run_api_server, daemon=True).start()
     logger.info(f"Automation API starting on 0.0.0.0:{API_PORT}")

@@ -1,7 +1,7 @@
 # Hailo-10H for Frigate
 # Based on official Frigate Docker image (MIT licensed, Copyright Frigate, Inc.)
 # Replaces HailoRT 4.x with 5.5.0 for Hailo-10H support
-ARG BUILD_FROM=ghcr.io/blakeblackshear/frigate:0.17.0
+ARG BUILD_FROM=ghcr.io/blakeblackshear/frigate:0.18.3
 FROM ${BUILD_FROM}
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -34,6 +34,11 @@ RUN command -v hailortcli \
 # Patch the Hailo detector plugin to support Hailo-10H
 COPY hailo10h_patch.py /tmp/
 RUN python3 /tmp/hailo10h_patch.py && rm /tmp/hailo10h_patch.py
+
+# Full-frame detection (no motion boxes / regions) + ByteTrack instead of Norfair.
+# The script fails the build if Frigate's code no longer matches the patch.
+COPY patches/ /tmp/patches/
+RUN python3 /tmp/patches/fullframe_bytetrack_patch.py /opt/frigate /tmp/patches/bytetrack_tracker.py     && python3 -m py_compile /opt/frigate/frigate/video.py        /opt/frigate/frigate/track/norfair_tracker.py        /opt/frigate/frigate/track/bytetrack_tracker.py     && rm -rf /tmp/patches
 
 # ── Hailo VLM + intrusion detection, as an extra s6 service ───────────────
 # Same container as Frigate: shares HailoRT 5.5.0, OpenCV, numpy and the

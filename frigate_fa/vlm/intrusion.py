@@ -42,10 +42,10 @@ class FrigateClient:
             return resp.read(20 * 1024 * 1024)
 
     def events(self, camera: str, after: float, limit: int = 100) -> List[dict]:
-        raw = self._open("/api/events", {
-            "cameras": camera, "labels": "person",
-            "after": f"{after:.3f}", "limit": limit,
-        })
+        params = {"labels": "person", "after": f"{after:.3f}", "limit": limit}
+        if camera:                       # empty = all cameras
+            params["cameras"] = camera
+        raw = self._open("/api/events", params)
         data = json.loads(raw)
         return data if isinstance(data, list) else []
 
@@ -56,6 +56,14 @@ class FrigateClient:
                               {"crop": 1, "quality": 90})
         except (urllib.error.URLError, OSError):
             return None
+
+    def cameras(self) -> List[str]:
+        """Camera names from Frigate's running config."""
+        try:
+            cfg = json.loads(self._open("/api/config"))
+            return list((cfg.get("cameras") or {}).keys())
+        except (urllib.error.URLError, OSError, ValueError):
+            return []
 
     def latest(self, camera: str, draw: bool = False) -> Optional[bytes]:
         """Latest detect frame; draw=True adds Frigate's boxes + zones."""
@@ -73,7 +81,7 @@ class IntrusionPoller:
                  interval: float = 1.0, handled_ids: Optional[Set[str]] = None,
                  cooldown: float = 0.0):
         self.client = client
-        self.camera = camera
+        self.camera = camera             # empty = every Frigate camera
         self.zones = set(zones)          # empty = any zone counts
         self.on_intrusion = on_intrusion
         self.interval = interval
@@ -96,7 +104,9 @@ class IntrusionPoller:
             eid = str(ev.get("id", ""))
             if not eid or eid in self.handled:
                 continue
-            if ev.get("camera") != self.camera or ev.get("label") != "person":
+            cam = ev.get("camera") or ""
+            if (self.camera and cam != self.camera) or \
+                    ev.get("label") != "person":
                 continue
             entered = ev.get("zones") or []
             hit = [z for z in entered if not self.zones or z in self.zones]
@@ -113,11 +123,11 @@ class IntrusionPoller:
             self.last_alert_ts = now
             data = ev.get("data") or {}
             logger.info(f"INTRUSION: person event {eid} entered {hit} "
-                        f"on {self.camera}")
+                        f"on {cam}")
             try:
                 self.on_intrusion({
                     "event_id": eid,
-                    "camera": self.camera,
+                    "camera": cam,
                     "zones": hit,
                     "ts": float(ev.get("start_time") or now),
                     "score": data.get("top_score") or data.get("score"),

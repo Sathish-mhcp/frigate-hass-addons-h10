@@ -1,7 +1,8 @@
 #!/command/with-contenv bash
 # shellcheck shell=bash
 # Hailo VLM + intrusion detection, runs next to Frigate in the same container.
-# Settings come from /config/hailo_vlm.yml (see DOCS.md).
+# Enabled by default with built-in defaults; /config/hailo_vlm.yml is optional
+# (see DOCS.md).
 
 cd /opt/hailo_vlm || exit 1
 
@@ -11,10 +12,5 @@ if ! ENV_LINES=$(python3 /opt/hailo_vlm/load_config.py); then
 fi
 eval "${ENV_LINES}"
 
-if [ -z "${FRIGATE_CAMERA}" ] && [ "${CAMERA_SOURCE}" = "none" ]; then
-    echo "[hailo_vlm] no /config/hailo_vlm.yml (frigate_camera not set) — service idle"
-    exec sleep infinity
-fi
-
-echo "[hailo_vlm] starting: camera='${FRIGATE_CAMERA}' mqtt=${MQTT_HOST:-<none>}:${MQTT_PORT}"
+echo "[hailo_vlm] starting: camera='${FRIGATE_CAMERA:-all}' zones='${FRIGATE_ZONES:-any}' mqtt=${MQTT_HOST:-<none>}:${MQTT_PORT}"
 exec python3 /opt/hailo_vlm/server.py

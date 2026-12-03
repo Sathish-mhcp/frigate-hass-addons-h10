@@ -1,8 +1,9 @@
 """Read /config/hailo_vlm.yml and print shell `export` lines for server.py.
 
 The Frigate add-on has no options schema (its config lives in
-/config/config.yml), so the VLM settings go in their own file next to it:
-/addon_configs/<slug>/hailo_vlm.yml. Every key is optional.
+/config/config.yml), so optional overrides go in their own file next to it:
+/addon_configs/<slug>/hailo_vlm.yml. The file and every key are optional;
+the defaults watch all cameras and all Frigate zones.
 """
 import json
 import os

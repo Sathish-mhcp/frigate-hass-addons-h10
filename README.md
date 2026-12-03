@@ -26,9 +26,8 @@ https://github.com/mikehailodev/frigate-hass-addons-h10
 
 ## Documentation
 
-- [Architecture and complete process](docs/ARCHITECTURE.md)
+- [Documentation index](docs/README.md): [architecture](docs/ARCHITECTURE.md), [build-time patches and Frigate upgrades](docs/PATCHES.md), [troubleshooting](docs/TROUBLESHOOTING.md)
 - [Add-on docs incl. VLM intrusion setup](frigate_fa/DOCS.md)
-- Examples: [Frigate config](examples/frigate_config.yml), [hailo_vlm.yml](examples/hailo_vlm.yml), [Home Assistant automation](examples/intrusion_mqtt.yaml)
 
 ## What's different from the official Frigate add-on?
 
@@ -121,5 +120,5 @@ logger:
     frigate.motion: debug
     frigate.detectors.plugins.hailo8l: debug
 
-version: 0.17-0
+version: 0.18-0
 ```
