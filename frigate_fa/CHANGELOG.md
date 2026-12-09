@@ -1,3 +1,10 @@
+### 0.17.0.11
+
+- Fix: a detector model given as a URL (`model.path: https://...`) was downloaded again on
+  every start. Without internet or DNS, the detector crashed and Frigate shut down
+  ("Detection appears to have stopped"). It is now downloaded once to
+  `/config/model_cache` and reused. Interrupted downloads are no longer kept as a broken file
+
 ### 0.17.0.10
 
 - Smoother boxes: ByteTrack now smooths the box Frigate shows and uses with an adaptive

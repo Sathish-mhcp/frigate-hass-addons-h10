@@ -109,6 +109,43 @@ NEW_PREPARE = '''\
                     self.download_model(H8L_DEFAULT_URL, cached_model_path)'''
 src = src.replace(OLD_PREPARE, NEW_PREPARE, 1)
 
+# ── 4b. Cache models given as a URL ───────────────────────────────
+#       Upstream downloads a model.path URL again on EVERY start, so Frigate
+#       cannot start without internet / DNS (detector crashes, watchdog exits).
+#       Now the file is downloaded once and reused. The cached name contains a
+#       hash of the URL, so a different URL never reuses an old file.
+OLD_URL = '''\
+        elif self.url:
+            logger.debug(f"Downloading model from URL: {self.url}")
+            self.download_model(self.url, cached_model_path)'''
+NEW_URL = '''\
+        elif self.url:
+            import hashlib  # HAILO10H: cache URL models
+
+            _h = hashlib.sha1(self.url.encode()).hexdigest()[:10]
+            cached_model_path = os.path.join(self.cache_dir, f"{_h}_{model_name}")
+            if (os.path.exists(cached_model_path)
+                    and os.path.getsize(cached_model_path) > 0):
+                logger.debug(f"Model found in cache: {cached_model_path}")
+                return cached_model_path
+            logger.debug(f"Downloading model from URL: {self.url}")
+            self.download_model(self.url, cached_model_path)'''
+# download to .part first: an interrupted download must not end up "cached"
+OLD_DL = '''\
+            urllib.request.urlretrieve(url, destination)
+'''
+NEW_DL = '''\
+            urllib.request.urlretrieve(url, destination + ".part")
+            os.replace(destination + ".part", destination)
+'''
+for _old, _new, _what in ((OLD_URL, NEW_URL, "URL model cache"),
+                          (OLD_DL, NEW_DL, "atomic model download")):
+    if src.count(_old) != 1:
+        print(f"ERROR: marker for '{_what}' not found - hailo8l.py changed "
+              "upstream, patch needs updating", file=sys.stderr)
+        sys.exit(1)
+    src = src.replace(_old, _new, 1)
+
 # ── 5. Enable shared VDevice for parallel device access ────────────
 #       Required so Frigate + VLM (or other Hailo apps) can share the
 #       Hailo-10H concurrently.  Uses the standard Hailo constant "SHARED".
