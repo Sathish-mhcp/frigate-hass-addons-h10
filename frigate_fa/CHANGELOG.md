@@ -1,3 +1,4 @@
+### 0.17.0.12
 Hide stale debug boxes and add vlm_enabled add-on option
 
 - Debug view: skip drawing tracks not detected in the current frame.

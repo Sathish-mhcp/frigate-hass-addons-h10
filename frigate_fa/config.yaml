@@ -1,5 +1,5 @@
 name: "Hailo-10H for Frigate 5.5.0 (Full Access)"
-version: "0.17.0.11"
+version: "0.17.0.12"
 breaking_versions:
   - "0.17.0"
 slug: "frigate-fa-h10"
