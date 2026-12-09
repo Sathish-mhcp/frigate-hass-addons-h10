@@ -36,7 +36,7 @@ DEFAULTS = {
                     "what they appear to be doing. Do not guess their name "
                     "or identity."),
     "image_fit": "pad",
-    "max_tokens": 200,
+    "max_tokens": 100,
     "temperature": 0.1,
     "default_prompt": "Describe the image",
     "system_prompt": ("You are a helpful assistant that analyzes images and "

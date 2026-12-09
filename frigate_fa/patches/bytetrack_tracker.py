@@ -63,6 +63,62 @@ class _Kalman:
 _KF = _Kalman()
 
 
+# ── Display smoothing: One Euro filter (Casiez et al., CHI 2012) ───────────
+class _OneEuro:
+    """Adaptive low-pass filter on the box corners.
+
+    A still box is smoothed strongly (removes detector jitter); a moving box
+    is followed with little lag. Speed is measured in box-heights per second,
+    so the behaviour does not depend on object size, resolution or detect fps.
+    """
+
+    MIN_CUTOFF = 0.3   # Hz: smoothing of a still box (lower = smoother)
+    BETA = 4.0         # cutoff increase per box-height/s of motion
+    D_CUTOFF = 1.0     # Hz: smoothing of the speed estimate
+
+    def __init__(self, box, t):
+        self.x = np.asarray(box, dtype=float)
+        self.dx = np.zeros(4)
+        self.t = t
+
+    @staticmethod
+    def _alpha(cutoff, dt):
+        tau = 1.0 / (2.0 * np.pi * cutoff)
+        return 1.0 / (1.0 + tau / dt)
+
+    def __call__(self, box, t) -> np.ndarray:
+        box = np.asarray(box, dtype=float)
+        if t is None or self.t is None:
+            dt = 0.2
+        else:
+            dt = t - self.t
+            if dt <= 0:            # same frame fed twice: keep current value
+                return self.x
+        h = max(self.x[3] - self.x[1], 1.0)
+        a_d = self._alpha(self.D_CUTOFF, dt)
+        self.dx = a_d * (box - self.x) / dt + (1 - a_d) * self.dx
+        speed = float(np.max(np.abs(self.dx))) / h
+        a = self._alpha(self.MIN_CUTOFF + self.BETA * speed, dt)
+        self.x = a * box + (1 - a) * self.x
+        self.t = t
+        return self.x
+
+
+def _publish(det, box):
+    """Write a (smoothed) box into the detection data Frigate reads.
+
+    Frigate draws / zones / snapshots use data["box"], so area, ratio and
+    centroid are kept consistent with it.
+    """
+    x1, y1, x2, y2 = (int(round(v)) for v in box)
+    x2, y2 = max(x2, x1 + 1), max(y2, y1 + 1)
+    d = det.data
+    d["box"] = (x1, y1, x2, y2)
+    d["area"] = (x2 - x1) * (y2 - y1)
+    d["ratio"] = (x2 - x1) / max(1, y2 - y1)
+    d["centroid"] = (int((x1 + x2) / 2), int((y1 + y2) / 2))
+
+
 def _xyah(b) -> np.ndarray:
     w, h = b[2] - b[0], max(b[3] - b[1], 1e-6)
     return np.array([b[0] + w / 2, b[1] + h / 2, w / h, h], dtype=float)
@@ -116,6 +172,8 @@ class _Track:
         self.lost_frames = 0
         self.global_id: Optional[int] = None      # set once confirmed
         self.id = None
+        self.last_box = np.asarray(box, dtype=float)   # raw, unsmoothed
+        self._smooth = _OneEuro(box, det.data.get("frame_time"))
         self.last_detection = det
         self.past_detections = deque([det], maxlen=past_len)
         self._max = hit_counter_max
@@ -152,6 +210,8 @@ class _Track:
         self.score = score
         self.hits += 1
         self.lost_frames = 0
+        self.last_box = np.asarray(box, dtype=float)
+        _publish(det, self._smooth(box, det.data.get("frame_time")))
         self.last_detection = det
         self.past_detections.append(det)
 
@@ -169,6 +229,31 @@ class ByteTrackTracker:
     LOW = 0.1             # lower detections only help keep existing tracks
     MATCH_IOU = 0.2       # first association (reference: distance < 0.8)
     LOW_MATCH_IOU = 0.5   # second association with low-score detections
+
+    # Exit handling: a lost track that has walked out of the picture is
+    # dropped at once instead of being kept (and drawn) for max_disappeared
+    # frames. Needs frame_size, set by the patched NorfairTracker.
+    frame_size: Optional[Tuple[int, int]] = None   # (width, height)
+    EXIT_VISIBLE = 0.5    # predicted box less than this fraction inside frame
+    EXIT_EDGE = 0.02      # last box this close (fraction) to left/right/top...
+    EXIT_LOST = 3         # ...and lost for this many frames
+
+    def _left_frame(self, t: "_Track") -> bool:
+        if not self.frame_size:
+            return False
+        W, H = self.frame_size
+        b = t.box
+        area = max((b[2] - b[0]) * (b[3] - b[1]), 1e-6)
+        iw = max(0.0, min(b[2], W) - max(b[0], 0.0))
+        ih = max(0.0, min(b[3], H) - max(b[1], 0.0))
+        if iw * ih / area < self.EXIT_VISIBLE:
+            return True
+        if t.lost_frames < self.EXIT_LOST:
+            return False
+        # bottom edge is left out on purpose: people close to the camera
+        # often have their feet cut off and must not lose their id
+        lb, mx, my = t.last_box, self.EXIT_EDGE * W, self.EXIT_EDGE * H
+        return lb[0] <= mx or lb[2] >= W - mx or lb[1] <= my
 
     def __init__(self, distance_function: Any = None,
                  distance_threshold: float = 0.0,
@@ -222,7 +307,7 @@ class ByteTrackTracker:
             if t.global_id is None:
                 continue                          # unconfirmed + missed: drop
             t.lost_frames += 1
-            if t.lost_frames <= self.hit_counter_max:
+            if t.lost_frames <= self.hit_counter_max and not self._left_frame(t):
                 survivors.append(t)
 
         # 3) new tracks from unmatched high-score detections

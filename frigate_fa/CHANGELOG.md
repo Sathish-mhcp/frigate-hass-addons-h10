@@ -1,3 +1,12 @@
+### 0.17.0.10
+
+- Smoother boxes: ByteTrack now smooths the box Frigate shows and uses with an adaptive
+  One Euro filter. It removes detector jitter on still people while following moving people
+  closely. Zones, snapshots and stationary detection use the same smoothed box
+- A person who walks out of the frame is dropped at once. Before, their box stayed in the
+  debug view for `max_disappeared` frames. People hidden behind something inside the frame
+  still keep their id
+
 ### 0.17.0.9
 
 - Fix: the description was not visible in Frigate's Tracked Object Details. Frigate rewrites a

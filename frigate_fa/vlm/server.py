@@ -52,7 +52,7 @@ from mqtt_bridge import MqttBridge, TOPIC_ROOT
 # camera_source: USB device path (/dev/video0) or network URL (rtsp://...)
 CAMERA_SOURCE = os.environ.get("CAMERA_SOURCE",
                                os.environ.get("CAMERA_DEVICE", "/dev/video0"))
-MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "200"))
+MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "100"))
 TEMPERATURE = float(os.environ.get("TEMPERATURE", "0.1"))
 DEFAULT_PROMPT = os.environ.get("DEFAULT_PROMPT", "Describe the image")
 SYSTEM_PROMPT = os.environ.get(
@@ -65,8 +65,8 @@ API_TOKEN = os.environ.get("API_TOKEN", "").strip()
 DOOR_PROMPT = os.environ.get(
     "DOOR_PROMPT",
     "Describe the person at the front door in one or two short sentences: "
-    "what they are wearing, whether they are carrying a package or wearing "
-    "a delivery uniform, and what they appear to be doing. "
+    "Is they are wearing a delivery uniform or not and whether they are carrying a package or not "
+    "finally what they appear to be doing. "
     "Do not guess their name or identity.",
 )
 IMAGE_FIT = os.environ.get("IMAGE_FIT", "pad")

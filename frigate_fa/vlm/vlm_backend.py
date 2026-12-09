@@ -40,7 +40,7 @@ class VLMBackend:
     """Manages the Hailo VLM and provides a thread-safe inference API."""
 
     def __init__(self, hef_path: Optional[str] = None,
-                 max_tokens: int = 200, temperature: float = 0.1,
+                 max_tokens: int = 100, temperature: float = 0.1,
                  seed: int = 42,
                  system_prompt: str = "You are a helpful assistant that analyzes images and answers questions about them.",
                  image_fit: str = "pad"):
