@@ -128,12 +128,13 @@ n = once(n, "from norfair.tracker import Detection, TrackedObject, Tracker\n",
 FRAME_MARK = "        # Update all configured trackers\n"
 if n.count(FRAME_MARK) == 1:
     n = n.replace(FRAME_MARK,
-                  "        # HAILO_FULLFRAME: frame size for ByteTrack exit detection\n"
+                  "        # HAILO_FULLFRAME: frame size / fps for ByteTrack exit detection\n"
                   "        for _trk in [*(t for _m in self.trackers.values()\n"
                   "                       for t in _m.values()),\n"
                   "                     *self.default_tracker.values()]:\n"
                   "            _trk.frame_size = (self.detect_config.width,\n"
                   "                               self.detect_config.height)\n"
+                  "            _trk.fps = self.detect_config.fps\n"
                   + FRAME_MARK)
 else:
     print("WARNING: tracker frame-size marker not found - exit detection off")

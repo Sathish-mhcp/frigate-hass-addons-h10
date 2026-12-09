@@ -234,9 +234,10 @@ class ByteTrackTracker:
     # dropped at once instead of being kept (and drawn) for max_disappeared
     # frames. Needs frame_size, set by the patched NorfairTracker.
     frame_size: Optional[Tuple[int, int]] = None   # (width, height)
+    fps: Optional[float] = None                    # Frigate detect.fps
     EXIT_VISIBLE = 0.5    # predicted box less than this fraction inside frame
     EXIT_EDGE = 0.02      # last box this close (fraction) to left/right/top...
-    EXIT_LOST = 3         # ...and lost for this many frames
+    EXIT_LOST_S = 0.5     # ...and lost for this many seconds (min 3 frames)
 
     def _left_frame(self, t: "_Track") -> bool:
         if not self.frame_size:
@@ -248,7 +249,8 @@ class ByteTrackTracker:
         ih = max(0.0, min(b[3], H) - max(b[1], 0.0))
         if iw * ih / area < self.EXIT_VISIBLE:
             return True
-        if t.lost_frames < self.EXIT_LOST:
+        exit_lost = max(3, round(self.EXIT_LOST_S * (self.fps or 5)))
+        if t.lost_frames < exit_lost:
             return False
         # bottom edge is left out on purpose: people close to the camera
         # often have their feet cut off and must not lose their id
