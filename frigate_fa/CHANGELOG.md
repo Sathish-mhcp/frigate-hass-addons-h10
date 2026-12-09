@@ -1,3 +1,17 @@
+Hide stale debug boxes and add vlm_enabled add-on option
+
+- Debug view: skip drawing tracks not detected in the current frame.
+  They were drawn as a frozen thin blue box at the last detected
+  position until detect.max_disappeared ran out (e.g. a person walking
+  through a door inside the frame). Only the drawing changes; track id,
+  events and zones are untouched. Implemented as a build-time patch of
+  frigate/camera/state.py in fullframe_bytetrack_patch.py and added to
+  the py_compile check in the Dockerfile.
+- Add add-on option `vlm_enabled` (Configuration tab). When false, the
+  hailo_vlm s6 service idles and never loads the VLM, so the detector
+  has the Hailo-10H to itself. Default stays enabled.
+- Bump version to 0.17.0.12, update CHANGELOG and docs/PATCHES.md.
+
 ### 0.17.0.11
 
 - Fix: a detector model given as a URL (`model.path: https://...`) was downloaded again on

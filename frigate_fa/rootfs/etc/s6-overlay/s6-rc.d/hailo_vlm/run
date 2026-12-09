@@ -6,6 +6,13 @@
 
 cd /opt/hailo_vlm || exit 1
 
+# Add-on option (Configuration tab, YAML):  vlm_enabled: false
+# Missing = enabled. The VLM is never started, so it takes no Hailo time.
+if [ "$(python3 -c "import json; print(str(json.load(open('/data/options.json')).get('vlm_enabled', True)).lower())" 2>/dev/null)" = "false" ]; then
+    echo "[hailo_vlm] disabled by add-on option vlm_enabled: false — service stays idle"
+    exec sleep infinity
+fi
+
 if ! ENV_LINES=$(python3 /opt/hailo_vlm/load_config.py); then
     echo "[hailo_vlm] could not read config — service stays idle"
     exec sleep infinity

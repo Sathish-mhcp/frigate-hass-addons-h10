@@ -141,4 +141,26 @@ else:
 write(norfair, n)
 shutil.copyfile(tracker_src, tracker_dst)
 
-print("Patched: full-frame detection (no motion/regions) + ByteTrack tracker")
+# ── 3. debug view: do not draw frozen boxes of lost tracks ──────────────────
+# A tracked object that was not detected in the current frame keeps its LAST
+# detection box and is drawn thin blue until max_disappeared runs out. Only the
+# drawing is skipped; the track (id, event, zones) is untouched.
+state = os.path.join(root, "frigate", "camera", "state.py")
+if os.path.exists(state):
+    s = read(state)
+    if "HAILO_FULLFRAME" not in s:
+        s = once(
+            s,
+            "                else:\n"
+            "                    thickness = 1\n"
+            "                    color = (255, 0, 0)\n",
+            "                else:\n"
+            "                    # HAILO_FULLFRAME: lost track, its box would be frozen\n"
+            "                    continue\n",
+            "stale box drawing",
+        )
+        write(state, s)
+else:
+    print("WARNING: frigate/camera/state.py not found - stale boxes still drawn")
+
+print("Patched: full-frame detection + ByteTrack tracker + no stale boxes in debug view")
